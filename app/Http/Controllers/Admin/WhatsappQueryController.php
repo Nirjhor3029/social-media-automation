@@ -33,7 +33,16 @@ class WhatsappQueryController extends Controller
 
     public function store(StoreWhatsappQueryRequest $request)
     {
-        $whatsappQuery = WhatsappQuery::create($request->all());
+        abort_if(\Illuminate\Support\Facades\Gate::denies('whstapp_subscriber_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+
+        // findOrFail is scoped to the logged-in user's own subscribers (non-admin)
+        $subscriber = WhstappSubscriber::findOrFail($request->input('whstapp_subscriber_id'));
+
+        WhatsappQuery::create([
+            'whstapp_subscriber_id' => $subscriber->id,
+            'question' => $request->input('question'),
+            'answer' => $request->input('answer'),
+        ]);
 
         return redirect()->route('admin.whatsapp-queries.index');
     }
@@ -51,7 +60,15 @@ class WhatsappQueryController extends Controller
 
     public function update(UpdateWhatsappQueryRequest $request, WhatsappQuery $whatsappQuery)
     {
-        $whatsappQuery->update($request->all());
+        abort_if(\Illuminate\Support\Facades\Gate::denies('whstapp_subscriber_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+
+        $subscriber = WhstappSubscriber::findOrFail($request->input('whstapp_subscriber_id'));
+
+        $whatsappQuery->update([
+            'whstapp_subscriber_id' => $subscriber->id,
+            'question' => $request->input('question'),
+            'answer' => $request->input('answer'),
+        ]);
 
         return redirect()->route('admin.whatsapp-queries.index');
     }
@@ -76,6 +93,8 @@ class WhatsappQueryController extends Controller
 
     public function massDestroy(MassDestroyWhatsappQueryRequest $request)
     {
+        abort_if(\Illuminate\Support\Facades\Gate::denies('whstapp_subscriber_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         WhatsappQuery::whereIn('id', request('ids'))->delete();
 
         return response(null, Response::HTTP_NO_CONTENT);

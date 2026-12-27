@@ -38,7 +38,11 @@ class MessageTemplateController extends Controller
 
     public function store(StoreMessageTemplateRequest $request)
     {
-        $messageTemplate = MessageTemplate::create($request->all());
+        $data = $request->all();
+        if (! auth()->user()->is_admin) {
+            $data['user_id'] = auth()->id();
+        }
+        $messageTemplate = MessageTemplate::create($data);
 
         if ($media = $request->input('ck-media', false)) {
             Media::whereIn('id', $media)->update(['model_id' => $messageTemplate->id]);
@@ -60,7 +64,11 @@ class MessageTemplateController extends Controller
 
     public function update(UpdateMessageTemplateRequest $request, MessageTemplate $messageTemplate)
     {
-        $messageTemplate->update($request->all());
+        $data = $request->all();
+        if (! auth()->user()->is_admin) {
+            $data['user_id'] = auth()->id();
+        }
+        $messageTemplate->update($data);
 
         return redirect()->route('admin.message-templates.index');
     }
@@ -108,6 +116,8 @@ class MessageTemplateController extends Controller
 
     public function getTemplate(Request $request)
     {
+        abort_if(Gate::denies('message_template_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         $template = MessageTemplate::where('user_id', auth()->id())
             ->where('id', $request->id)
             ->first();
@@ -127,6 +137,8 @@ class MessageTemplateController extends Controller
 
     public function quickStore(Request $request)
     {
+        abort_if(Gate::denies('message_template_create'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         $request->validate([
             'title' => 'required|string|max:255',
             'message' => 'required|string',
@@ -146,6 +158,8 @@ class MessageTemplateController extends Controller
 
     public function quickUpdate(Request $request)
     {
+        abort_if(Gate::denies('message_template_edit'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         $request->validate([
             'id' => 'required|exists:message_templates,id',
             'message' => 'required|string',

@@ -34,8 +34,8 @@ class UsersController extends Controller
 
     public function store(StoreUserRequest $request)
     {
-        $user = User::create($request->all());
-        $user->roles()->sync($request->input('roles', []));
+        $user = User::create($request->only(['name', 'email', 'password', 'phone', 'user_name']));
+        $user->roles()->sync($this->allowedRoleIds($request->input('roles', [])));
 
         return redirect()->route('admin.users.index');
     }
@@ -43,6 +43,7 @@ class UsersController extends Controller
     public function edit(User $user)
     {
         abort_if(Gate::denies('user_edit'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+        $this->abortIfNotAllowedToManage($user);
 
         $roles = Role::pluck('title', 'id');
 
@@ -53,8 +54,10 @@ class UsersController extends Controller
 
     public function update(UpdateUserRequest $request, User $user)
     {
-        $user->update($request->all());
-        $user->roles()->sync($request->input('roles', []));
+        $this->abortIfNotAllowedToManage($user);
+
+        $user->update($request->only(['name', 'email', 'password', 'phone', 'user_name']));
+        $user->roles()->sync($this->allowedRoleIds($request->input('roles', [])));
 
         return redirect()->route('admin.users.index');
     }
@@ -63,7 +66,7 @@ class UsersController extends Controller
     {
         abort_if(Gate::denies('user_show'), Response::HTTP_FORBIDDEN, '403 Forbidden');
 
-        $user->load('roles', 'userCustomers', 'userTemnplates', 'userWhstappSubscribers');
+        $user->load('roles', 'userCustomers', 'userMessageTemplates', 'userWhstappSubscribers');
 
         return view('admin.users.show', compact('user'));
     }
@@ -71,6 +74,8 @@ class UsersController extends Controller
     public function destroy(User $user)
     {
         abort_if(Gate::denies('user_delete'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+        $this->abortIfNotAllowedToManage($user);
+        abort_if($user->id === auth()->id(), Response::HTTP_FORBIDDEN, 'You cannot delete your own account.');
 
         $user->delete();
 
@@ -82,9 +87,37 @@ class UsersController extends Controller
         $users = User::find(request('ids'));
 
         foreach ($users as $user) {
+            if ($user->id === auth()->id()) {
+                continue;
+            }
+            $this->abortIfNotAllowedToManage($user);
             $user->delete();
         }
 
         return response(null, Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Only an admin may hand out the admin role (role id 1).
+     */
+    private function allowedRoleIds(array $roleIds): array
+    {
+        if (auth()->user()->is_admin) {
+            return $roleIds;
+        }
+
+        return array_values(array_filter($roleIds, fn ($id) => (int) $id !== 1));
+    }
+
+    /**
+     * Non-admins must not edit or delete admin accounts.
+     */
+    private function abortIfNotAllowedToManage(User $user): void
+    {
+        abort_if(
+            ! auth()->user()->is_admin && $user->is_admin,
+            Response::HTTP_FORBIDDEN,
+            '403 Forbidden'
+        );
     }
 }

@@ -26,6 +26,8 @@ class WhatsappGroupController extends Controller
 
     public function syncGroups(Request $request)
     {
+        abort_if(Gate::denies('whatsapp_group_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         $subscriberId = $request->subscriber_id;
         $subscriber = WhstappSubscriber::find($subscriberId);
 
@@ -77,6 +79,9 @@ class WhatsappGroupController extends Controller
 
     public function store(StoreWhatsappGroupRequest $request)
     {
+        // scoped lookup: non-admins can only attach groups to their own subscribers
+        WhstappSubscriber::findOrFail($request->input('whstapp_subscriber_id'));
+
         $whatsappGroup = WhatsappGroup::create($request->all());
 
         return redirect()->route('admin.whatsapp-groups.index');
@@ -95,6 +100,8 @@ class WhatsappGroupController extends Controller
 
     public function update(UpdateWhatsappGroupRequest $request, WhatsappGroup $whatsappGroup)
     {
+        WhstappSubscriber::findOrFail($request->input('whstapp_subscriber_id'));
+
         $whatsappGroup->update($request->all());
 
         return redirect()->route('admin.whatsapp-groups.index');
@@ -131,6 +138,8 @@ class WhatsappGroupController extends Controller
 
     public function broadcastForm(Request $request)
     {
+        abort_if(Gate::denies('whatsapp_group_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         $subscriberId = $request->subscriber_id;
         $groupIds = $request->ids;
 
@@ -148,6 +157,8 @@ class WhatsappGroupController extends Controller
 
     public function sendBroadcast(Request $request)
     {
+        abort_if(Gate::denies('whatsapp_group_access'), Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         $request->validate([
             'subscriber_id' => 'required',
             'group_jids' => 'required|array',
@@ -161,7 +172,7 @@ class WhatsappGroupController extends Controller
         $failCount = 0;
 
         foreach ($request->group_jids as $jid) {
-            $group = WhatsappGroup::where('group_identification', $jid)->first();
+            $group = WhatsappGroup::where('group_identification', $jid)->where('whstapp_subscriber_id', $subscriber->id)->first();
             $groupName = $group ? ($group->subject ?: $group->title) : 'Group';
 
             // Personalize message

@@ -14,6 +14,15 @@ class MessageTemplate extends Model implements HasMedia
 {
     use SoftDeletes, InteractsWithMedia, HasFactory;
 
+    protected static function booted()
+    {
+        static::addGlobalScope('owned_message_templates', function ($builder) {
+            if (auth()->check() && !auth()->user()->is_admin) {
+                $builder->where('user_id', auth()->id());
+            }
+        });
+    }
+
     public $table = 'message_templates';
 
     protected $dates = [
@@ -36,7 +45,7 @@ class MessageTemplate extends Model implements HasMedia
         return $date->format('Y-m-d H:i:s');
     }
 
-    public function registerMediaConversions(Media $media = null): void
+    public function registerMediaConversions(?Media $media = null): void
     {
         $this->addMediaConversion('thumb')->fit('crop', 50, 50);
         $this->addMediaConversion('preview')->fit('crop', 120, 120);

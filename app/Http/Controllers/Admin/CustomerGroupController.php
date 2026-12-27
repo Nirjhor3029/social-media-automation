@@ -14,6 +14,8 @@ class CustomerGroupController extends Controller
 {
     public function index(Request $request)
     {
+        abort_if(\Illuminate\Support\Facades\Gate::denies('customer_access'), \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         $query = CustomerGroup::withCount('customers')->latest();
 
         if ($request->has('search')) {
@@ -32,11 +34,15 @@ class CustomerGroupController extends Controller
 
     public function create()
     {
+        abort_if(\Illuminate\Support\Facades\Gate::denies('customer_access'), \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         return view('admin.customer_groups.create');
     }
 
     public function store(Request $request)
     {
+        abort_if(\Illuminate\Support\Facades\Gate::denies('customer_access'), \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         $request->validate([
             'name' => 'required|string|max:255',
             'status' => 'boolean',
@@ -61,17 +67,23 @@ class CustomerGroupController extends Controller
 
     public function show(CustomerGroup $customerGroup)
     {
+        abort_if(\Illuminate\Support\Facades\Gate::denies('customer_access'), \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         $customerGroup->load('customers');
         return view('admin.customer_groups.show', compact('customerGroup'));
     }
 
     public function edit(CustomerGroup $customerGroup)
     {
+        abort_if(\Illuminate\Support\Facades\Gate::denies('customer_access'), \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         return view('admin.customer_groups.edit', compact('customerGroup'));
     }
 
     public function update(Request $request, CustomerGroup $customerGroup)
     {
+        abort_if(\Illuminate\Support\Facades\Gate::denies('customer_access'), \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         $request->validate([
             'name' => 'required|string|max:255',
         ]);
@@ -87,12 +99,16 @@ class CustomerGroupController extends Controller
 
     public function destroy(CustomerGroup $customerGroup)
     {
+        abort_if(\Illuminate\Support\Facades\Gate::denies('customer_access'), \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         $customerGroup->delete();
         return back()->with('success', 'Group deleted successfully.');
     }
 
     public function addCustomer(Request $request, CustomerGroup $customerGroup)
     {
+        abort_if(\Illuminate\Support\Facades\Gate::denies('customer_access'), \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         $request->validate([
             'whatsapp' => 'required|string',
             'name' => 'nullable|string',
@@ -110,6 +126,8 @@ class CustomerGroupController extends Controller
 
     public function importCustomers(Request $request, CustomerGroup $customerGroup)
     {
+        abort_if(\Illuminate\Support\Facades\Gate::denies('customer_access'), \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         $request->validate([
             'file' => 'required|file|mimes:csv,txt',
         ]);
@@ -139,11 +157,15 @@ class CustomerGroupController extends Controller
 
     public function getCustomers(CustomerGroup $customerGroup)
     {
+        abort_if(\Illuminate\Support\Facades\Gate::denies('customer_access'), \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         return response()->json($customerGroup->customers);
     }
 
     public function broadcast()
     {
+        abort_if(\Illuminate\Support\Facades\Gate::denies('customer_access'), \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         $groups = CustomerGroup::where('status', 1)->withCount('customers')->get();
         $messageTemplates = \App\Models\MessageTemplate::where('user_id', auth()->id())->get();
         return view('admin.customer_groups.broadcast', compact('groups', 'messageTemplates'));
@@ -151,6 +173,8 @@ class CustomerGroupController extends Controller
 
     public function sendBroadcast(Request $request)
     {
+        abort_if(\Illuminate\Support\Facades\Gate::denies('customer_access'), \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         $request->validate([
             'message' => 'required|string',
         ]);
@@ -208,6 +232,8 @@ class CustomerGroupController extends Controller
 
     public function toggleStatus(CustomerGroup $customerGroup)
     {
+        abort_if(\Illuminate\Support\Facades\Gate::denies('customer_access'), \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN, '403 Forbidden');
+
         $customerGroup->status = !$customerGroup->status;
         $customerGroup->save();
 

@@ -8,7 +8,7 @@ class UpdateWhatsappQueryRequest extends FormRequest
 {
     public function authorize()
     {
-        return true;
+        return \Illuminate\Support\Facades\Gate::allows('whstapp_subscriber_access');
     }
 
     public function rules()
