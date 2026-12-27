@@ -23,7 +23,6 @@ Browser ──> this Laravel app ──(X-API-Key)──> Node engine ──> Wh
 ```bash
 git clone https://github.com/Nirjhor3029/social-media-automation.git
 cd social-media-automation
-git checkout laravel-12-upgrade        # Laravel 12 + security fixes (until merged to main)
 composer install
 cp .env.example .env
 php artisan key:generate
