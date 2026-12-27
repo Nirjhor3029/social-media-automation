@@ -36,7 +36,7 @@ class WhatsappGroupController extends Controller
         }
 
         try {
-            $baseUrl = env('SMA_BASE_URL', 'http://localhost:3000');
+            $baseUrl = config('services.sma.base_url');
             $response = \Illuminate\Support\Facades\Http::get($baseUrl . "/api/groups/{$subscriber->session}");
 
             if ($response->successful()) {
@@ -166,7 +166,7 @@ class WhatsappGroupController extends Controller
         ]);
 
         $subscriber = WhstappSubscriber::findOrFail($request->subscriber_id);
-        $baseUrl = env('SMA_BASE_URL', 'http://localhost:3000');
+        $baseUrl = config('services.sma.base_url');
 
         $successCount = 0;
         $failCount = 0;

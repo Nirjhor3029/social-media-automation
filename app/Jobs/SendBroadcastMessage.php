@@ -33,7 +33,7 @@ class SendBroadcastMessage implements ShouldQueue
      */
     public function handle(): void
     {
-        $url = env('SMA_BASE_URL') . '/api/messages/send';
+        $url = config('services.sma.base_url') . '/api/messages/send';
 
         try {
             $response = Http::post($url, [

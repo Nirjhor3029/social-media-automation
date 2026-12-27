@@ -80,4 +80,46 @@ class WhatsappApiController extends Controller
             'hit_count' => $query->hit_count
         ]);
     }
+
+    public function getAnswerByText(Request $request)
+    {
+        $sessionId = $request->query('sessionId');
+        $text = trim((string) $request->query('text'));
+
+        if (!$sessionId || $text === '') {
+            return response()->json([
+                'ok' => false,
+                'message' => 'sessionId and text are required'
+            ], 400);
+        }
+
+        $subscriber = WhstappSubscriber::where('session', $sessionId)->first();
+
+        if (!$subscriber) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Subscriber not found'
+            ], 404);
+        }
+
+        // Exact match (case/whitespace-insensitive) against the stored question text.
+        $query = WhatsappQuery::where('whstapp_subscriber_id', $subscriber->id)
+            ->whereRaw('LOWER(TRIM(question)) = ?', [mb_strtolower($text)])
+            ->first();
+
+        if (!$query) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'No matching question found'
+            ], 404);
+        }
+
+        $query->increment('hit_count');
+
+        return response()->json([
+            'ok' => true,
+            'answer' => $query->answer,
+            'hit_count' => $query->hit_count
+        ]);
+    }
 }

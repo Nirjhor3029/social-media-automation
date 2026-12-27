@@ -17,6 +17,7 @@ Auth::routes(['register' => false]);
 
 Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'middleware' => ['auth']], function () {
     Route::get('/', 'HomeController@index')->name('home');
+    Route::get('dev-guide', 'DevGuideController@index')->name('dev-guide');
     // Permissions
     Route::delete('permissions/destroy', 'PermissionsController@massDestroy')->name('permissions.massDestroy');
     Route::resource('permissions', 'PermissionsController');
@@ -55,6 +56,7 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'mi
     Route::get('whstapp-subscribers/status', [WhstappSubscriberController::class, 'checkStatus'])->name('whstapp-subscribers.status');
     Route::get('whstapp-subscribers/connect', [WhstappSubscriberController::class, 'connect'])->name('whstapp-subscribers.connect');
     Route::post('whstapp-subscribers/disconnect', [WhstappSubscriberController::class, 'disconnect'])->name('whstapp-subscribers.disconnect');
+    Route::post('whstapp-subscribers/regenerate-api-key', [WhstappSubscriberController::class, 'regenerateApiKey'])->name('whstapp-subscribers.regenerate-api-key');
     Route::delete('whstapp-subscribers/destroy', 'WhstappSubscriberController@massDestroy')->name('whstapp-subscribers.massDestroy');
     Route::resource('whstapp-subscribers', 'WhstappSubscriberController');
 

@@ -60,6 +60,11 @@ and never leave the default on a server.
 2. Open the admin panel and log in.
 3. Add a WhatsApp Subscriber, press connect, scan the QR with the phone.
 
+## Sending OTP/messages from your own app
+
+See [`docs/SEND-OTP-GUIDE.md`](docs/SEND-OTP-GUIDE.md) — connect your number here, then call the Node
+engine directly from your own app's backend.
+
 ## Roles and permissions
 
 Two seeded roles: **Admin** (everything) and **User** (own data only). Non-admin users only see their own

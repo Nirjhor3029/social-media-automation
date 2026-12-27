@@ -79,6 +79,14 @@
                             {{ $whstappSubscriber->status }}
                         </td>
                     </tr>
+                    <tr>
+                        <th>
+                            API Key
+                        </th>
+                        <td>
+                            <code>{{ $whstappSubscriber->api_key }}</code>
+                        </td>
+                    </tr>
                 </tbody>
             </table>
             <div class="form-group">

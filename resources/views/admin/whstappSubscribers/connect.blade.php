@@ -117,6 +117,27 @@
                             <code class="text-xs text-primary font-bold">{{ $subcriber->session }}</code>
                         </div>
 
+                        <div class="mt-4 p-4 rounded-xl bg-slate-100 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 w-full text-left">
+                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-2 text-center">Your API Key</p>
+                            <div class="flex items-center gap-2">
+                                <code id="api-key-value" class="text-xs text-slate-700 dark:text-slate-200 font-bold break-all flex-1">{{ $subcriber->api_key }}</code>
+                                <button type="button" onclick="copyApiKey()" title="Copy" class="flex-shrink-0 p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                                    <span class="material-symbols-outlined !text-base text-slate-500">content_copy</span>
+                                </button>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-2 text-center">
+                                Use this key (not anyone else's) to send messages via
+                                <code class="text-[10px]">POST /api/v1/messages/send</code> with header
+                                <code class="text-[10px]">X-API-Key</code>. See the
+                                <a href="{{ route('admin.dev-guide') }}" class="text-primary font-bold underline">Dev Guide</a>.
+                            </p>
+                            <div class="text-center mt-3">
+                                <button type="button" onclick="regenerateApiKey()" class="text-[11px] font-bold text-red-500 hover:text-red-600 underline">
+                                    Regenerate key (invalidates old one)
+                                </button>
+                            </div>
+                        </div>
+
                         <div class="flex flex-col sm:flex-row gap-4 mt-8 w-full">
                             <a href="{{ route('admin.home') }}" class="flex-1 px-8 py-3 bg-primary text-white text-center font-bold rounded-xl shadow-lg shadow-primary/30 hover:scale-105 active:scale-95 transition-all">
                                 Go to Dashboard
@@ -326,6 +347,37 @@
             @if(!in_array($subcriber->status, ['authenticated', 'ready', 'connected']))
             pollInterval = setInterval(checkStatus, 3000);
             @endif
+
+            window.copyApiKey = function() {
+                const el = document.getElementById('api-key-value');
+                navigator.clipboard.writeText(el.textContent.trim()).then(function() {
+                    alert('API key copied.');
+                });
+            };
+
+            window.regenerateApiKey = function() {
+                if (!confirm('Regenerate your API key? Anything still using the old key will stop working immediately.')) {
+                    return;
+                }
+                const regenUrl = "{{ route('admin.whstapp-subscribers.regenerate-api-key') }}";
+                fetch(regenUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ subscriber_id: subscriberId })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.ok) {
+                        document.getElementById('api-key-value').textContent = data.api_key;
+                    } else {
+                        alert(data.message || 'Failed to regenerate key.');
+                    }
+                })
+                .catch(() => alert('An error occurred while regenerating the key.'));
+            };
 
             window.disconnectWhatsApp = function() {
                 if (confirm('Are you sure you want to disconnect WhatsApp? This will unlink your device.')) {

@@ -155,6 +155,15 @@
                 </ul>
             </li>
         @endcan
+        <li class="c-sidebar-nav-item">
+            <a href="{{ route('admin.dev-guide') }}"
+                class="c-sidebar-nav-link {{ request()->is('admin/dev-guide') ? 'c-active' : '' }}">
+                <i class="fa-fw fas fa-book c-sidebar-nav-icon">
+
+                </i>
+                Dev Guide — Send OTP
+            </a>
+        </li>
         @if (file_exists(app_path('Http/Controllers/Auth/ChangePasswordController.php')))
             @can('profile_password_edit')
                 <li class="c-sidebar-nav-item">

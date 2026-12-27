@@ -14,7 +14,7 @@ class HomeController
         // If supposedly connected, do a quick background check to verify
         if ($subscriber && $subscriber->session && in_array($subscriber->status, ['connected', 'authenticated', 'ready'])) {
             try {
-                $baseUrl = env('SMA_BASE_URL', 'http://localhost:3000');
+                $baseUrl = config('services.sma.base_url');
                 $response = \Illuminate\Support\Facades\Http::get($baseUrl . "/api/sessions/{$subscriber->session}/status");
                 if ($response->successful()) {
                     $data = $response->json();

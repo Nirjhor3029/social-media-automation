@@ -7,6 +7,7 @@ use DateTimeInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class WhstappSubscriber extends Model
 {
@@ -19,6 +20,20 @@ class WhstappSubscriber extends Model
                 $builder->where('user_id', auth()->id());
             }
         });
+
+        static::creating(function (self $subscriber) {
+            if (! $subscriber->api_key) {
+                $subscriber->api_key = Str::random(48);
+            }
+        });
+    }
+
+    public function regenerateApiKey(): string
+    {
+        $this->api_key = Str::random(48);
+        $this->save();
+
+        return $this->api_key;
     }
 
     public $table = 'whstapp_subscribers';
@@ -35,6 +50,7 @@ class WhstappSubscriber extends Model
         'name',
         'phone',
         'session',
+        'api_key',
         'qr',
         'qr_updated_at',
         'status',

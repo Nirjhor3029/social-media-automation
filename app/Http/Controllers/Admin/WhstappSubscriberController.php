@@ -159,7 +159,7 @@ class WhstappSubscriberController extends Controller
 
         if ($needsQr) {
             try {
-                $baseUrl = env('SMA_BASE_URL', 'http://localhost:3000');
+                $baseUrl = config('services.sma.base_url');
                 $response = \Illuminate\Support\Facades\Http::post($baseUrl . '/api/sessions/qr', [
                     'name' => $subcriber->name,
                     'number' => $subcriber->phone,
@@ -194,7 +194,7 @@ class WhstappSubscriberController extends Controller
         }
 
         try {
-            $baseUrl = env('SMA_BASE_URL', 'http://localhost:3000');
+            $baseUrl = config('services.sma.base_url');
             $response = \Illuminate\Support\Facades\Http::get($baseUrl . "/api/sessions/{$subcriber->session}/status");
 
             if ($response->successful()) {
@@ -221,6 +221,20 @@ class WhstappSubscriberController extends Controller
         return response()->json(['ok' => false, 'status' => $subcriber->status]);
     }
 
+    public function regenerateApiKey(Request $request)
+    {
+        $subscriber_id = $request->subscriber_id;
+        $subcriber = WhstappSubscriber::find($subscriber_id);
+
+        if (!$subcriber) {
+            return response()->json(['ok' => false, 'message' => 'Subscriber not found'], 404);
+        }
+
+        $newKey = $subcriber->regenerateApiKey();
+
+        return response()->json(['ok' => true, 'api_key' => $newKey]);
+    }
+
     public function disconnect(Request $request)
     {
         $subscriber_id = $request->subscriber_id;
@@ -232,7 +246,7 @@ class WhstappSubscriberController extends Controller
         }
 
         try {
-            $baseUrl = env('SMA_BASE_URL', 'http://localhost:3000');
+            $baseUrl = config('services.sma.base_url');
             $url = $baseUrl . "/api/sessions/{$subcriber->session}";
 
             if ($forceLocal) {
