@@ -1,71 +1,104 @@
-# 🚀 Social Media Automation
+# Social Media Automation (Laravel admin panel)
 
-A powerful and elegant social media automation tool built with Laravel. This application helps you manage and automate your social media presence with ease.
+Admin panel for WhatsApp automation: manage subscribers (linked WhatsApp numbers), customers and groups,
+message templates, broadcasts and chatbot questions. It controls the companion Node engine
+([whastapp-automation](https://github.com/Nirjhor3029/whastapp-automation)) which holds the real WhatsApp connections.
 
----
-
-## 🛠️ Installation & Setup
-
-Follow these steps to get the project up and running on your local machine or server.
-
-### 1. Extract & Place
-Extract the project archive and move it to your desired web server directory (e.g., `laragon/www/social-media-automation`).
-
-### 2. Environment Configuration
-Copy the example environment file to create your `.env` file:
-```bash
-cp .env.example .env
 ```
-Now, open the `.env` file and configure your database credentials and other settings:
-```env
-DB_DATABASE=social_media_db
-DB_USERNAME=root
-DB_PASSWORD=
+Browser ──> this Laravel app ──(X-API-Key)──> Node engine ──> WhatsApp
+                  ^                                │
+                  └──── chatbot questions/answers ─┘
 ```
 
-### 3. Install Dependencies
-Run composer to install the required PHP packages:
+## Requirements
+
+- PHP 8.2 or newer with `exif`, `fileinfo`, `pdo_mysql`, `mbstring`, `gd` or `imagick`
+- Composer 2
+- MySQL / MariaDB
+- The Node engine running (for QR connect, status, group sync and broadcasts)
+- Laravel 12 (installed by Composer)
+
+## Setup
+
 ```bash
+git clone https://github.com/Nirjhor3029/social-media-automation.git
+cd social-media-automation
+git checkout laravel-12-upgrade        # Laravel 12 + security fixes (until merged to main)
 composer install
-```
-
-### 4. Database Migration & Seeding
-Run the migrations and seed the database. **Note:** Seeding is crucial as it creates the initial administrative user.
-```bash
-php artisan migrate --seed
-```
-
-### 5. Generate Application Key
-Generate a unique application key for security:
-```bash
+cp .env.example .env
 php artisan key:generate
 ```
 
-### 6. Storage Link
-If your project uses file or photo fields, create a symbolic link from `public/storage` to `storage/app/public`:
+1. Create an empty database, for example `social_media_automation`, and set `DB_*` in `.env`.
+2. Set the engine connection in `.env`:
+
+   ```env
+   SMA_BASE_URL=http://localhost:3000
+   SMA_API_KEY=<same value as API_KEY in the Node engine .env>
+   ```
+
+3. Migrate, seed and link storage:
+
+   ```bash
+   php artisan migrate --seed
+   php artisan storage:link
+   ```
+
+4. Serve the app. With Laragon the folder `www/social-media-automation` becomes
+   `http://social-media-automation.test`. Without it, run `php artisan serve`.
+
+The Node engine calls this app for the chatbot at `http://social-media-automation.test/api/v1/whatsapp/...`.
+If your URL is different, set `WAPP_QUERIES_API_URL` and `WAPP_ANSWER_API_URL` in the Node `.env`.
+
+### Default login
+
+The seeder creates `admin@admin.com` with the password `password`. **Change it right after the first login**
+and never leave the default on a server.
+
+### Start order
+
+1. Start the Node engine (`npm start` in its folder).
+2. Open the admin panel and log in.
+3. Add a WhatsApp Subscriber, press connect, scan the QR with the phone.
+
+## Roles and permissions
+
+Two seeded roles: **Admin** (everything) and **User** (own data only). Non-admin users only see their own
+customers, groups, subscribers, queries and templates. Only Admin can manage users, roles and permissions.
+
+## Chatbot API
+
+Public endpoints used by the Node engine:
+
+- `GET /api/v1/whatsapp/queries?sessionId=` lists the questions for a subscriber
+- `GET /api/v1/whatsapp/answer?sessionId=&question_id=` returns one answer
+
+They are not authenticated yet and identify a subscriber only by its `sessionId`. Do not expose this app
+publicly until that is added.
+
+## Security notes
+
+- Keep `.env` out of git. Set `APP_ENV=production` and `APP_DEBUG=false` on any real server.
+- Use a MySQL user with a password, not an empty-password `root`.
+- `SMA_API_KEY` is sent only to `SMA_BASE_URL`.
+- Run `composer audit` after dependency changes. It is clean at the time of the Laravel 12 upgrade.
+- Message template bodies are rendered unescaped, so only trusted users should have template permissions.
+
+## Troubleshooting
+
+- **401 or 503 from the engine:** `SMA_API_KEY` and the Node `API_KEY` do not match, or the Node key is empty.
+- **`RelationNotFoundException` or 403 on a page:** run `php artisan optimize:clear` and check the user's role permissions.
+- **Chatbot silent:** check `WAPP_*_API_URL` in the Node `.env` and that the subscriber's `session` equals the Node session id.
+- **Login page shows a PDO deprecation:** already handled in `config/database.php` for PHP 8.5.
+
+## Tests
+
 ```bash
-php artisan storage:link
+php artisan test
 ```
 
----
+`ExampleTest` is the default Laravel test and fails because `/` redirects to `/login`.
 
-## 🔐 Default Credentials
+## License
 
-Once installed, you can log in using the following administrative credentials:
-
-- **Username:** `admin@admin.com`
-- **Password:** `password`
-
----
-
-## 💡 Support & Documentation
-
-For more information, troubleshooting common errors, or detailed guides, please refer to the official documentation.
-
-- [Laravel Documentation](https://laravel.com/docs)
-- [Project Installation Guide](https://example.com/docs/installation) *(Update with actual link if available)*
-
----
-
-### 📝 License
-This project is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT
