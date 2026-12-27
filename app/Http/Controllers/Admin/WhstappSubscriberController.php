@@ -223,11 +223,8 @@ class WhstappSubscriberController extends Controller
 
     public function disconnect(Request $request)
     {
-
-        // return response()->json(['ok' => false, 'message' => 'Disconnect feature is currently disabled. Please contact support.'], 503);
-        
-        
         $subscriber_id = $request->subscriber_id;
+        $forceLocal = $request->force_local ?? false;
         $subcriber = WhstappSubscriber::find($subscriber_id);
 
         if (!$subcriber || !$subcriber->session) {
@@ -236,24 +233,16 @@ class WhstappSubscriberController extends Controller
 
         try {
             $baseUrl = env('SMA_BASE_URL', 'http://localhost:3000');
+            $url = $baseUrl . "/api/sessions/{$subcriber->session}";
 
-            // return ([
-            //     $subcriber->session,
-            //     $baseUrl . "/api/sessions/{$subcriber->session}"
-            // ]);
-            // The user mentioned hitting the URL deletes the session and unlinks the device.
-            // Usually this is a DELETE request or a GET request. 
-            // The user said: "ei url e sessionID = nirjhor_01685262326 diye hit korle"
-            // Let's use GET if they mean "hit the url" like a browser, but standard API would be DELETE.
-            // Actually, many simple APIs like this use DELETE or GET.
-            // Let's try GET first as it's the safest assumption for "hit the url" unless specified otherwise.
-            // Wait, the user provided: http://localhost:3000/api/sessions/nirjhor_01685262326
-            // If I use Http::delete, it sends a DELETE request. If they didn't specify the method, 
-            // and it's a simple URL "hit", it might be a GET.
-            // However, the RESTful way is DELETE.
-            // Let's use GET since it sounds like a simple endpoint they just "hit".
-            $response = \Illuminate\Support\Facades\Http::delete($baseUrl . "/api/sessions/{$subcriber->session}");
+            if ($forceLocal) {
+                $url .= "?forceLocal=true";
+            }
 
+            $response = \Illuminate\Support\Facades\Http::delete($url);
+            $data = $response->json();
+
+            // Case 1 & 3: Success (Normal remove OR Force local)
             if ($response->successful()) {
                 $subcriber->update([
                     'status' => 'disconnected',
@@ -261,12 +250,28 @@ class WhstappSubscriberController extends Controller
                     'session' => null
                 ]);
 
-                return response()->json(['ok' => true, 'message' => 'Disconnected successfully']);
-            } else {
-                return response()->json(['ok' => false, 'message' => 'Failed to disconnect from server'], 500);
+                return response()->json([
+                    'ok' => true,
+                    'message' => 'Disconnected successfully',
+                    'details' => $data
+                ]);
             }
+
+            // Case 2: Remote Logout Failure (Status 409)
+            if ($response->status() === 409 || (isset($data['remoteLoggedOut']) && $data['remoteLoggedOut'] === false)) {
+                return response()->json([
+                    'ok' => false,
+                    'is_remote_fail' => true,
+                    'message' => 'Remote logout failed. Your phone might be offline or unreachable.',
+                    'details' => $data
+                ], 409);
+            }
+
+            return response()->json(['ok' => false, 'message' => 'Failed to disconnect from server'], 500);
+
         } catch (\Exception $e) {
-            return response()->json(['ok' => false, 'message' => $e->getMessage()], 500);
+            \Illuminate\Support\Facades\Log::error('WhatsApp Disconnect Error: ' . $e->getMessage());
+            return response()->json(['ok' => false, 'message' => 'An unexpected error occurred.'], 500);
         }
     }
 }

@@ -161,25 +161,42 @@
                     .columns.adjust();
             });
 
-            window.disconnectWhatsApp = function (subscriberId) {
-                if (confirm('Are you sure you want to disconnect WhatsApp? This will unlink your device.')) {
-                    const disconnectUrl = "{{ route('admin.whstapp-subscribers.disconnect') }}";
+            window.disconnectWhatsApp = function (subscriberId, forceLocal = false) {
+                const disconnectUrl = "{{ route('admin.whstapp-subscribers.disconnect') }}";
+                const confirmMsg = forceLocal ?
+                    'Are you sure you want to FORCE disconnect? This will clear the local session even if the phone is unreachable.' :
+                    'Are you sure you want to disconnect WhatsApp? This will unlink your device.';
+
+                if (confirm(confirmMsg)) {
                     $.ajax({
                         headers: { 'x-csrf-token': _token },
                         method: 'POST',
                         url: disconnectUrl,
-                        data: { subscriber_id: subscriberId }
+                        data: {
+                            subscriber_id: subscriberId,
+                            force_local: forceLocal
+                        }
                     })
                         .done(function (data) {
                             if (data.ok) {
+                                alert(forceLocal ? 'Local session cleared.' : 'Disconnected successfully.');
                                 location.reload();
                             } else {
                                 alert(data.message || 'Failed to disconnect.');
                             }
                         })
                         .fail(function (xhr) {
-                            console.error('Disconnect error:', xhr);
-                            alert('An error occurred while disconnecting.');
+                            if (xhr.status === 409) {
+                                const retry = confirm("Remote logout failed. Your phone might be offline.\n\nClick 'OK' to retry, or 'Cancel' to perform a FORCE local disconnect.");
+                                if (retry) {
+                                    window.disconnectWhatsApp(subscriberId, false);
+                                } else {
+                                    window.disconnectWhatsApp(subscriberId, true);
+                                }
+                            } else {
+                                console.error('Disconnect error:', xhr);
+                                alert('An error occurred while disconnecting.');
+                            }
                         });
                 }
             };

@@ -293,75 +293,144 @@
     @parent
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        window.disconnectWhatsApp = function (subscriberId) {
-            Swal.fire({
-                title: 'Disconnect WhatsApp?',
-                text: "Your device will be unlinked and you'll need to scan the QR code again to reconnect.",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#ef4444',
-                cancelButtonColor: '#64748b',
-                confirmButtonText: 'Yes, disconnect',
-                cancelButtonText: 'Cancel',
-                reverseButtons: true,
-                customClass: {
-                    popup: 'rounded-xl border border-slate-200 dark:border-slate-800 dark:bg-slate-900',
-                    title: 'text-slate-900 dark:text-white font-bold',
-                    htmlContainer: 'text-slate-500 dark:text-slate-400 shadow-none'
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    Swal.fire({
-                        title: 'Disconnecting...',
-                        text: 'Please wait while we unlink your account',
-                        allowOutsideClick: false,
-                        didOpen: () => {
-                            Swal.showLoading()
-                        }
-                    });
+        window.disconnectWhatsApp = function(subscriberId, forceLocal = false) {
+            const disconnectUrl = "{{ route('admin.whstapp-subscribers.disconnect') }}";
 
-                    const disconnectUrl = "{{ route('admin.whstapp-subscribers.disconnect') }}";
+            // If it's not a force local request, show the initial confirmation
+            if (!forceLocal) {
+                Swal.fire({
+                    title: 'Disconnect WhatsApp?',
+                    text: "Your device will be unlinked and you'll need to scan the QR code again to reconnect.",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#ef4444',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'Yes, disconnect',
+                    cancelButtonText: 'Cancel',
+                    reverseButtons: true,
+                    customClass: {
+                        popup: 'rounded-xl border border-slate-200 dark:border-slate-800 dark:bg-slate-900',
+                        title: 'text-slate-900 dark:text-white font-bold',
+                        htmlContainer: 'text-slate-500 dark:text-slate-400 shadow-none'
+                    }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        performDisconnect(subscriberId, false);
+                    }
+                });
+            } else {
+                performDisconnect(subscriberId, true);
+            }
 
-                    fetch(disconnectUrl, {
+            function performDisconnect(id, force) {
+                Swal.fire({
+                    title: force ? 'Force Unlinking...' : 'Disconnecting...',
+                    text: force ? 'Cleaning up local session...' : 'Please wait while we unlink your account',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading()
+                    },
+                    customClass: {
+                        popup: 'rounded-xl border border-slate-200 dark:border-slate-800 dark:bg-slate-900',
+                        title: 'text-slate-900 dark:text-white font-bold',
+                        htmlContainer: 'text-slate-500 dark:text-slate-400'
+                    }
+                });
+
+                fetch(disconnectUrl, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                             'X-CSRF-TOKEN': '{{ csrf_token() }}'
                         },
                         body: JSON.stringify({
-                            subscriber_id: subscriberId
+                            subscriber_id: id,
+                            force_local: force
                         })
                     })
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data.ok) {
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Disconnected',
-                                    text: 'WhatsApp has been successfully disconnected.',
-                                    timer: 1500,
-                                    showConfirmButton: false
-                                }).then(() => {
-                                    window.location.reload();
-                                });
-                            } else {
-                                Swal.fire({
-                                    icon: 'error',
-                                    title: 'Failed',
-                                    text: data.message || 'Failed to disconnect.'
-                                });
-                            }
-                        })
-                        .catch(error => {
-                            console.error('Disconnect error:', error);
+                    .then(response => {
+                        const isRemoteFail = response.status === 409;
+                        return response.json().then(data => ({
+                            status: response.status,
+                            ok: response.ok,
+                            isRemoteFail,
+                            data
+                        }));
+                    })
+                    .then(({
+                        ok,
+                        isRemoteFail,
+                        data
+                    }) => {
+                        if (ok) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Disconnected',
+                                text: force ? 'Session cleared successfully.' : 'WhatsApp has been successfully disconnected.',
+                                timer: 1500,
+                                showConfirmButton: false,
+                                customClass: {
+                                    popup: 'rounded-xl border border-slate-200 dark:border-slate-800 dark:bg-slate-900'
+                                }
+                            }).then(() => {
+                                window.location.reload();
+                            });
+                        } else if (isRemoteFail) {
+                            // Creative "Remote Fail" Modal
                             Swal.fire({
                                 icon: 'error',
-                                title: 'Error',
-                                text: 'An unexpected error occurred.'
+                                title: 'Connection Issue',
+                                html: `
+                                <div class="text-left space-y-3">
+                                    <p class="font-medium text-slate-700 dark:text-slate-300">We couldn't reach your phone to securely unlink the account.</p>
+                                    <ul class="text-sm list-disc list-inside text-slate-500 dark:text-slate-400">
+                                        <li>Is your phone online?</li>
+                                        <li>Is WhatsApp open on your phone?</li>
+                                    </ul>
+                                </div>
+                            `,
+                                showCancelButton: true,
+                                confirmButtonColor: '#4a8fd9',
+                                cancelButtonColor: '#ef4444',
+                                confirmButtonText: 'Try Again',
+                                cancelButtonText: 'Force Disconnect',
+                                reverseButtons: true,
+                                customClass: {
+                                    popup: 'rounded-xl border border-slate-200 dark:border-slate-800 dark:bg-slate-900',
+                                    title: 'text-slate-900 dark:text-white font-bold'
+                                }
+                            }).then((result) => {
+                                if (result.isConfirmed) {
+                                    // Retry normal disconnect
+                                    window.disconnectWhatsApp(id, false);
+                                } else if (result.dismiss === Swal.DismissReason.cancel) {
+                                    // Trigger force local
+                                    window.disconnectWhatsApp(id, true);
+                                }
                             });
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Failed',
+                                text: data.message || 'Failed to disconnect.',
+                                customClass: {
+                                    popup: 'rounded-xl border border-slate-200 dark:border-slate-800 dark:bg-slate-900'
+                                }
+                            });
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Disconnect error:', error);
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: 'An unexpected error occurred.',
+                            customClass: {
+                                popup: 'rounded-xl border border-slate-200 dark:border-slate-800 dark:bg-slate-900'
+                            }
                         });
-                }
-            });
+                    });
+            }
         };
     </script>
 @endsection
