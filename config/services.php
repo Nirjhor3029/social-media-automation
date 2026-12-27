@@ -31,4 +31,9 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'sma' => [
+        'base_url' => env('SMA_BASE_URL', 'http://localhost:3000'),
+        'api_key' => env('SMA_API_KEY'),
+    ],
+
 ];
