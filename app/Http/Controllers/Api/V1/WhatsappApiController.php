@@ -35,6 +35,8 @@ class WhatsappApiController extends Controller
 
         return response()->json([
             'ok' => true,
+            'welcome_message' => $subscriber->menu_welcome_message,
+            'ending_message' => $subscriber->menu_ending_message,
             'data' => $queries
         ]);
     }

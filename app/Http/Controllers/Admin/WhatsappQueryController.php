@@ -19,7 +19,9 @@ class WhatsappQueryController extends Controller
 
         $whatsappQueries = WhatsappQuery::with(['whstapp_subscriber'])->get();
 
-        return view('admin.whatsappQueries.index', compact('whatsappQueries'));
+        $mySubscriber = WhstappSubscriber::where('user_id', auth()->id())->first();
+
+        return view('admin.whatsappQueries.index', compact('whatsappQueries', 'mySubscriber'));
     }
 
     public function create()

@@ -54,6 +54,8 @@ class WhstappSubscriber extends Model
         'qr',
         'qr_updated_at',
         'status',
+        'menu_welcome_message',
+        'menu_ending_message',
         'primary',
         'created_at',
         'updated_at',

@@ -1,5 +1,47 @@
 @extends('layouts.admin')
 @section('content')
+    @if(session('status'))
+        <div class="alert alert-success">{{ session('status') }}</div>
+    @endif
+    @if(session('warning'))
+        <div class="alert alert-warning">{{ session('warning') }}</div>
+    @endif
+
+    @if($mySubscriber)
+        <div class="card" style="margin-bottom: 20px;">
+            <div class="card-header">
+                Apnar Menu Template
+            </div>
+            <div class="card-body">
+                <p class="text-muted">
+                    Niche-r Welcome ar Ending message, aar pore apnar "Add New Query"-te set kora
+                    prosno-gulo — WhatsApp-e "hi"/"menu" likhle ei pura template-i dekhabe:
+                </p>
+                <pre style="background:#f8f9fa;padding:10px;border-radius:4px;">{{ $mySubscriber->menu_welcome_message ?: '(kono welcome message set kora nai)' }}
+
+1. [apnar 1st question]?
+2. [apnar 2nd question]?
+...
+
+{{ $mySubscriber->menu_ending_message ?: 'Reply with question number for answer.' }}</pre>
+                <form method="POST" action="{{ route('admin.whstapp-subscribers.menu-template') }}">
+                    @csrf
+                    <div class="form-group">
+                        <label>Welcome Message</label>
+                        <textarea name="menu_welcome_message" class="form-control" rows="2"
+                            placeholder="Jemon: Assalamu alaikum! Ami [Business Name]-er automated assistant.">{{ old('menu_welcome_message', $mySubscriber->menu_welcome_message) }}</textarea>
+                    </div>
+                    <div class="form-group" style="margin-top: 10px;">
+                        <label>Ending Message</label>
+                        <textarea name="menu_ending_message" class="form-control" rows="2"
+                            placeholder="Jemon: Prosno number diye reply korun, ba ekta new question jiggesh korun.">{{ old('menu_ending_message', $mySubscriber->menu_ending_message) }}</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="margin-top: 10px;">Template Save Korun</button>
+                </form>
+            </div>
+        </div>
+    @endif
+
     <div style="margin-bottom: 10px;" class="row">
         <div class="col-lg-12">
             <a class="btn btn-success" href="{{ route('admin.whatsapp-queries.create') }}">

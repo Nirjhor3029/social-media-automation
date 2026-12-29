@@ -221,6 +221,29 @@ class WhstappSubscriberController extends Controller
         return response()->json(['ok' => false, 'status' => $subcriber->status]);
     }
 
+    public function updateMenuTemplate(Request $request)
+    {
+        $authUser = Auth::user();
+
+        $subscriber = WhstappSubscriber::where('user_id', $authUser->id)->first();
+
+        if (!$subscriber) {
+            return Redirect::back()->with('warning', 'Age apnar nijer WhatsApp number Connect korun.');
+        }
+
+        $data = $request->validate([
+            'menu_welcome_message' => ['nullable', 'string', 'max:1000'],
+            'menu_ending_message' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $subscriber->update([
+            'menu_welcome_message' => $data['menu_welcome_message'] ?? null,
+            'menu_ending_message' => $data['menu_ending_message'] ?? null,
+        ]);
+
+        return Redirect::back()->with('status', 'Menu template update hoyeche.');
+    }
+
     public function regenerateApiKey(Request $request)
     {
         $subscriber_id = $request->subscriber_id;
