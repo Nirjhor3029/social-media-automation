@@ -104,24 +104,91 @@ class WhatsappApiController extends Controller
             ], 404);
         }
 
-        // Exact match (case/whitespace-insensitive) against the stored question text.
+        $normalizedText = mb_strtolower(trim($text));
+
+        // Exact match stays first (cheap, and avoids re-ranking a question
+        // someone deliberately typed out in full).
         $query = WhatsappQuery::where('whstapp_subscriber_id', $subscriber->id)
-            ->whereRaw('LOWER(TRIM(question)) = ?', [mb_strtolower($text)])
+            ->whereRaw('LOWER(TRIM(question)) = ?', [$normalizedText])
             ->first();
 
-        if (!$query) {
+        if ($query) {
+            $query->increment('hit_count');
+
+            return response()->json([
+                'ok' => true,
+                'answer' => $query->answer,
+                'hit_count' => $query->hit_count
+            ]);
+        }
+
+        // No exact match — fall back to keyword overlap so free text like
+        // "tomader shoe er price koto" can still find a question whose
+        // wording shares a real (non-filler) word, e.g. "shoe".
+        $customerTokens = $this->tokenize($normalizedText);
+
+        if (empty($customerTokens)) {
             return response()->json([
                 'ok' => false,
                 'message' => 'No matching question found'
             ], 404);
         }
 
-        $query->increment('hit_count');
+        $candidates = WhatsappQuery::where('whstapp_subscriber_id', $subscriber->id)->get(['id', 'question']);
 
+        $matches = $candidates->filter(function ($candidate) use ($customerTokens) {
+            $questionTokens = $this->tokenize(mb_strtolower($candidate->question));
+
+            return count(array_intersect($customerTokens, $questionTokens)) > 0;
+        })->values();
+
+        if ($matches->isEmpty()) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'No matching question found'
+            ], 404);
+        }
+
+        if ($matches->count() === 1) {
+            $query = WhatsappQuery::find($matches->first()->id);
+            $query->increment('hit_count');
+
+            return response()->json([
+                'ok' => true,
+                'answer' => $query->answer,
+                'hit_count' => $query->hit_count
+            ]);
+        }
+
+        // More than one question shares a keyword (e.g. three shoe products
+        // all matching "shoe") — don't guess which one the customer meant,
+        // let them pick by number instead.
         return response()->json([
             'ok' => true,
-            'answer' => $query->answer,
-            'hit_count' => $query->hit_count
+            'ambiguous' => true,
+            'matches' => $matches->map(fn ($m) => ['id' => $m->id, 'question' => $m->question])->all(),
         ]);
+    }
+
+    /**
+     * Splits text into lowercase word tokens, dropping short/filler words so
+     * matching is driven by the actual subject ("shoe", "price") rather than
+     * connector words that would make everything match everything.
+     */
+    private function tokenize(string $text): array
+    {
+        $stopwords = [
+            'ki', 'ache', 'nai', 'na', 'koto', 'dam', 'daam', 'price', 'cost',
+            'tomader', 'amader', 'apnar', 'vai', 'bhai', 'please', 'ta', 'tar',
+            'er', 'ei', 'oi', 'the', 'is', 'are', 'what', 'how', 'much', 'of',
+            'for', 'a', 'an', 'to', 'do', 'does', 'you', 'your', 'have', 'has',
+        ];
+
+        $words = preg_split('/[^\p{L}\p{N}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return array_values(array_unique(array_filter(
+            $words,
+            fn ($word) => mb_strlen($word) > 2 && ! in_array($word, $stopwords, true)
+        )));
     }
 }
