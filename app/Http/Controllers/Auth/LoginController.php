@@ -55,7 +55,14 @@ class LoginController extends Controller
         }
 
         $loginIdentifier = $request->input('email');
-        $field = filter_var($loginIdentifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'user_name';
+
+        if (filter_var($loginIdentifier, FILTER_VALIDATE_EMAIL)) {
+            $field = 'email';
+        } elseif (preg_match('/^01[3-9][0-9]{8}$/', $loginIdentifier)) {
+            $field = 'phone';
+        } else {
+            $field = 'user_name';
+        }
 
         $credentials = [
             $field => $loginIdentifier,

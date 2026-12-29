@@ -69,7 +69,7 @@
 
                 <!-- Email/Username Input -->
                 <div class="space-y-2">
-                    <label for="email" class="block text-sm font-semibold text-slate-700 ml-1">Email or Username</label>
+                    <label for="email" class="block text-sm font-semibold text-slate-700 ml-1">Email, Phone or Username</label>
                     <div class="relative group">
                         <div
                             class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 group-focus-within:text-indigo-500 transition-colors">
@@ -77,7 +77,7 @@
                         </div>
                         <input id="email" name="email" type="text"
                             class="w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-slate-800 placeholder-slate-400 input-focus-effect transition-all outline-none {{ $errors->has('email') ? 'border-red-400 bg-red-50' : '' }}"
-                            required autocomplete="email" autofocus placeholder="Enter your email or username"
+                            required autocomplete="username" autofocus placeholder="Email, phone (01XXXXXXXXX) ba username"
                             value="{{ old('email', null) }}">
                     </div>
                     @if($errors->has('email'))

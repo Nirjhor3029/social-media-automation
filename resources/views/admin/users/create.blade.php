@@ -69,7 +69,7 @@
             </div>
             <div class="form-group">
                 <label for="user_name">{{ trans('cruds.user.fields.user_name') }}</label>
-                <input class="form-control {{ $errors->has('user_name') ? 'is-invalid' : '' }}" type="text" name="user_name" id="user_name" value="{{ old('user_name', '') }}">
+                <input class="form-control {{ $errors->has('user_name') ? 'is-invalid' : '' }}" type="text" name="user_name" id="user_name" value="{{ old('user_name', '') }}" autocomplete="off" data-lpignore="true">
                 @if($errors->has('user_name'))
                     <div class="invalid-feedback">
                         {{ $errors->first('user_name') }}

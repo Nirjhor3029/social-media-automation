@@ -97,6 +97,10 @@ class RegisterController extends Controller
             'phone' => $otp->phone,
             'phone_verified_at' => now(),
             'password' => $otp->password,
+            // Leaving this null makes it an empty text field next to a
+            // password field on the admin Edit User form, which Chrome's
+            // autofill fills in with a saved login's username unprompted.
+            'user_name' => $otp->email,
         ]);
 
         $otp->delete();
