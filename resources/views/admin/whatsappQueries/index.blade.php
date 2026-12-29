@@ -36,6 +36,22 @@
                         <textarea name="menu_ending_message" class="form-control" rows="2"
                             placeholder="Jemon: Prosno number diye reply korun, ba ekta new question jiggesh korun.">{{ old('menu_ending_message', $mySubscriber->menu_ending_message) }}</textarea>
                     </div>
+                    <div class="form-group" style="margin-top: 10px;">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="menu_fallback_enabled"
+                                name="menu_fallback_enabled" value="1"
+                                {{ old('menu_fallback_enabled', $mySubscriber->menu_fallback_enabled) ? 'checked' : '' }}>
+                            <label class="form-check-label" for="menu_fallback_enabled">
+                                Customer-er text kono FAQ question-er shathe match na korle, Menu/Question
+                                List auto-send korun
+                            </label>
+                        </div>
+                        <small class="text-muted">
+                            Off korle: match na pawa gele bot kichu pathabe na (shudhu silent thakbe), ar
+                            Webhook URL set thakle uporer webhook-e forward korbe — Menu list ar auto-send
+                            hobe na.
+                        </small>
+                    </div>
                     <button type="submit" class="btn btn-primary" style="margin-top: 10px;">Template Save Korun</button>
                 </form>
             </div>

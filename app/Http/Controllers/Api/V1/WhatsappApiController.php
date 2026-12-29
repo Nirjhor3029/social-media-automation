@@ -189,10 +189,13 @@ class WhatsappApiController extends Controller
             ], 200);
         }
 
+        // 200, not 404: the caller needs to read "menu_fallback" to decide
+        // whether to send the menu, and a non-2xx body is never read.
         return response()->json([
             'ok' => false,
-            'message' => 'No matching question found'
-        ], 404);
+            'message' => 'No matching question found',
+            'menu_fallback' => (bool) $subscriber->menu_fallback_enabled,
+        ], 200);
     }
 
     /**

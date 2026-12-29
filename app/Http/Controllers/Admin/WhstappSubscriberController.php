@@ -239,6 +239,8 @@ class WhstappSubscriberController extends Controller
         $subscriber->update([
             'menu_welcome_message' => $data['menu_welcome_message'] ?? null,
             'menu_ending_message' => $data['menu_ending_message'] ?? null,
+            // Unchecked checkbox simply isn't submitted, so its absence means off.
+            'menu_fallback_enabled' => $request->boolean('menu_fallback_enabled'),
         ]);
 
         return Redirect::back()->with('status', 'Menu template update hoyeche.');

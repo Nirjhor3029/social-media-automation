@@ -68,12 +68,17 @@ class WhstappSubscriber extends Model
         'status',
         'menu_welcome_message',
         'menu_ending_message',
+        'menu_fallback_enabled',
         'webhook_url',
         'webhook_secret',
         'primary',
         'created_at',
         'updated_at',
         'deleted_at',
+    ];
+
+    protected $casts = [
+        'menu_fallback_enabled' => 'boolean',
     ];
 
     protected function serializeDate(DateTimeInterface $date)
