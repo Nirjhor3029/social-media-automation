@@ -25,6 +25,10 @@ class WhstappSubscriber extends Model
             if (! $subscriber->api_key) {
                 $subscriber->api_key = Str::random(48);
             }
+
+            if (! $subscriber->webhook_secret) {
+                $subscriber->webhook_secret = Str::random(40);
+            }
         });
     }
 
@@ -34,6 +38,14 @@ class WhstappSubscriber extends Model
         $this->save();
 
         return $this->api_key;
+    }
+
+    public function regenerateWebhookSecret(): string
+    {
+        $this->webhook_secret = Str::random(40);
+        $this->save();
+
+        return $this->webhook_secret;
     }
 
     public $table = 'whstapp_subscribers';
@@ -56,6 +68,8 @@ class WhstappSubscriber extends Model
         'status',
         'menu_welcome_message',
         'menu_ending_message',
+        'webhook_url',
+        'webhook_secret',
         'primary',
         'created_at',
         'updated_at',

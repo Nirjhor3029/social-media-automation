@@ -40,6 +40,46 @@
                 </form>
             </div>
         </div>
+
+        <div class="card" style="margin-bottom: 20px;">
+            <div class="card-header">
+                E-commerce Webhook (Optional)
+            </div>
+            <div class="card-body">
+                <p class="text-muted">
+                    Customer jodi aisa emon kichu jiggesh kore ja apnar kono FAQ question-er shathe
+                    match kore na (jemon product-specific price/stock question), tahole oi question-ta
+                    niche-r URL-e forward kora hobe. Amra product, stock, ba customer kichu store/manage
+                    kori na — apnar nijer e-commerce system e reply thik kore
+                    <code>POST /api/v1/messages/send</code> API hit kore customer-ke reply pathabe.
+                </p>
+                <form method="POST" action="{{ route('admin.whstapp-subscribers.webhook') }}">
+                    @csrf
+                    <div class="form-group">
+                        <label>Webhook URL</label>
+                        <input type="url" name="webhook_url" class="form-control"
+                            placeholder="https://your-ecommerce-site.com/api/whatsapp-webhook"
+                            value="{{ old('webhook_url', $mySubscriber->webhook_url) }}">
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="margin-top: 10px;">Webhook Save Korun</button>
+                </form>
+
+                <div style="margin-top: 20px; padding: 12px; background: #f8f9fa; border-radius: 4px;">
+                    <p class="text-muted" style="margin-bottom: 6px;"><strong>Webhook Secret</strong> (payload-er shathe pathano <code>X-Webhook-Signature</code> header verify korte use korun):</p>
+                    <div style="display:flex; align-items:center; gap: 10px;">
+                        <code id="webhook-secret-value" style="word-break: break-all;">{{ $mySubscriber->webhook_secret }}</code>
+                        <button type="button" onclick="copyWebhookSecret()" class="btn btn-sm btn-outline-secondary">Copy</button>
+                        <button type="button" onclick="regenerateWebhookSecret()" class="btn btn-sm btn-outline-danger">Regenerate</button>
+                    </div>
+                    <p class="text-muted" style="margin-top: 10px; margin-bottom: 0;">
+                        Amra apnar URL-e eirokom JSON POST korbo:
+                        <code>{"session_id","phone","text","received_at"}</code>, header
+                        <code>X-Webhook-Signature</code> e thakbe <code>hash_hmac('sha256', raw_body, webhook_secret)</code>.
+                        Reply pathate <code>POST /api/v1/messages/send</code> (apnar API key diye) use korun.
+                    </p>
+                </div>
+            </div>
+        </div>
     @endif
 
     <div style="margin-bottom: 10px;" class="row">
@@ -175,5 +215,34 @@
                     .columns.adjust();
             });
         })
+
+        function copyWebhookSecret() {
+            const el = document.getElementById('webhook-secret-value')
+            navigator.clipboard.writeText(el.textContent.trim()).then(function () {
+                alert('Webhook secret copied.')
+            })
+        }
+
+        function regenerateWebhookSecret() {
+            if (!confirm('Regenerate webhook secret? Old signature-check e-commerce side-e fail hobe jotokhon na notun secret update koren.')) {
+                return
+            }
+            fetch("{{ route('admin.whstapp-subscribers.regenerate-webhook-secret') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                }
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.ok) {
+                        document.getElementById('webhook-secret-value').textContent = data.webhook_secret
+                    } else {
+                        alert(data.message || 'Failed to regenerate secret.')
+                    }
+                })
+                .catch(() => alert('An error occurred while regenerating the secret.'))
+        }
     </script>
 @endsection

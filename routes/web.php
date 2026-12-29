@@ -63,6 +63,8 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'mi
     Route::post('whstapp-subscribers/disconnect', [WhstappSubscriberController::class, 'disconnect'])->name('whstapp-subscribers.disconnect');
     Route::post('whstapp-subscribers/regenerate-api-key', [WhstappSubscriberController::class, 'regenerateApiKey'])->name('whstapp-subscribers.regenerate-api-key');
     Route::post('whstapp-subscribers/menu-template', [WhstappSubscriberController::class, 'updateMenuTemplate'])->name('whstapp-subscribers.menu-template');
+    Route::post('whstapp-subscribers/webhook', [WhstappSubscriberController::class, 'updateWebhook'])->name('whstapp-subscribers.webhook');
+    Route::post('whstapp-subscribers/regenerate-webhook-secret', [WhstappSubscriberController::class, 'regenerateWebhookSecret'])->name('whstapp-subscribers.regenerate-webhook-secret');
     Route::delete('whstapp-subscribers/destroy', 'WhstappSubscriberController@massDestroy')->name('whstapp-subscribers.massDestroy');
     Route::resource('whstapp-subscribers', 'WhstappSubscriberController');
 

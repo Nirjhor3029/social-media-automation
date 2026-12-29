@@ -258,6 +258,42 @@ class WhstappSubscriberController extends Controller
         return response()->json(['ok' => true, 'api_key' => $newKey]);
     }
 
+    public function updateWebhook(Request $request)
+    {
+        $authUser = Auth::user();
+
+        $subscriber = WhstappSubscriber::where('user_id', $authUser->id)->first();
+
+        if (!$subscriber) {
+            return Redirect::back()->with('warning', 'Age apnar nijer WhatsApp number Connect korun.');
+        }
+
+        $data = $request->validate([
+            'webhook_url' => ['nullable', 'url', 'max:255'],
+        ]);
+
+        $subscriber->update([
+            'webhook_url' => $data['webhook_url'] ?? null,
+        ]);
+
+        return Redirect::back()->with('status', 'Webhook URL update hoyeche.');
+    }
+
+    public function regenerateWebhookSecret(Request $request)
+    {
+        $authUser = Auth::user();
+
+        $subscriber = WhstappSubscriber::where('user_id', $authUser->id)->first();
+
+        if (!$subscriber) {
+            return response()->json(['ok' => false, 'message' => 'Subscriber not found'], 404);
+        }
+
+        $newSecret = $subscriber->regenerateWebhookSecret();
+
+        return response()->json(['ok' => true, 'webhook_secret' => $newSecret]);
+    }
+
     public function disconnect(Request $request)
     {
         $subscriber_id = $request->subscriber_id;

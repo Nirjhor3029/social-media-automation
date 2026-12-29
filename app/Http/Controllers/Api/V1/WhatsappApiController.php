@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\RelayWhatsappQueryToWebhook;
 use App\Models\WhstappSubscriber;
 use App\Models\WhatsappQuery;
 use Illuminate\Http\Request;
@@ -128,10 +129,7 @@ class WhatsappApiController extends Controller
         $customerTokens = $this->tokenize($normalizedText);
 
         if (empty($customerTokens)) {
-            return response()->json([
-                'ok' => false,
-                'message' => 'No matching question found'
-            ], 404);
+            return $this->noMatchResponse($subscriber, $sessionId, $request->query('phone'), $text);
         }
 
         $candidates = WhatsappQuery::where('whstapp_subscriber_id', $subscriber->id)->get(['id', 'question']);
@@ -143,10 +141,7 @@ class WhatsappApiController extends Controller
         })->values();
 
         if ($matches->isEmpty()) {
-            return response()->json([
-                'ok' => false,
-                'message' => 'No matching question found'
-            ], 404);
+            return $this->noMatchResponse($subscriber, $sessionId, $request->query('phone'), $text);
         }
 
         if ($matches->count() === 1) {
@@ -168,6 +163,36 @@ class WhatsappApiController extends Controller
             'ambiguous' => true,
             'matches' => $matches->map(fn ($m) => ['id' => $m->id, 'question' => $m->question])->all(),
         ]);
+    }
+
+    /**
+     * No FAQ question (exact or keyword) matched the customer's text. If the
+     * subscriber has their own e-commerce webhook configured, relay the raw
+     * question there instead of guessing — this project never stores or
+     * interprets product/price data, it only forwards the question and lets
+     * the subscriber's own backend reply via the existing messages/send API.
+     * Otherwise, behave exactly like before (plain 404, triggers the menu
+     * fallback on the caller's side).
+     */
+    private function noMatchResponse(WhstappSubscriber $subscriber, string $sessionId, ?string $phone, string $text)
+    {
+        if ($subscriber->webhook_url) {
+            RelayWhatsappQueryToWebhook::dispatch($subscriber->id, $sessionId, $phone, $text)->afterResponse();
+
+            // 200, not 404: the caller's HTTP client treats any non-2xx as a
+            // hard failure and never reads the body, but we need it to read
+            // "relayed" here so it doesn't fall back to the menu reply.
+            return response()->json([
+                'ok' => false,
+                'relayed' => true,
+                'message' => 'No matching question found; relayed to webhook',
+            ], 200);
+        }
+
+        return response()->json([
+            'ok' => false,
+            'message' => 'No matching question found'
+        ], 404);
     }
 
     /**
