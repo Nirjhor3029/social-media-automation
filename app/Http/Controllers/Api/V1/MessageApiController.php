@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\MessageLog;
 use App\Models\WhstappSubscriber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -39,6 +40,25 @@ class MessageApiController extends Controller
             Log::error("[MessageApi] engine send failed subscriber_id={$subscriber->id} status={$response->status()} body={$response->body()}");
         }
 
-        return response()->json($response->json() ?? ['ok' => false], $response->status());
+        $payload = $response->json() ?? ['ok' => false];
+
+        // Real per-recipient outcomes if the engine reported them, otherwise
+        // one failed-log row per number so a dashboard can show something
+        // truthful even when the engine call itself failed outright.
+        $results = $payload['results'] ?? array_map(
+            fn ($number) => ['number' => $number, 'ok' => false],
+            $data['numbers']
+        );
+
+        foreach ($results as $result) {
+            MessageLog::create([
+                'whstapp_subscriber_id' => $subscriber->id,
+                'number' => $result['number'] ?? 'unknown',
+                'message' => $data['text'],
+                'status' => ($result['ok'] ?? false) ? 'sent' : 'failed',
+            ]);
+        }
+
+        return response()->json($payload, $response->status());
     }
 }

@@ -4,7 +4,7 @@
         <!-- Welcome & Stats -->
         <div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
             <div>
-                <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Welcome back, Alex
+                <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Welcome back, {{ explode(' ', Auth::user()->name)[0] }}
                 </h1>
                 <p class="mt-2 text-slate-500 dark:text-slate-400">Here's what's happening with your messaging
                     campaigns today.</p>
@@ -31,15 +31,17 @@
                         class="flex h-12 w-12 items-center justify-center rounded-lg bg-green-50 text-green-600 dark:bg-green-900/20">
                         <span class="material-symbols-outlined">perm_phone_msg</span>
                     </div>
-                    <span
-                        class="flex items-center gap-1 rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400">
-                        <span class="material-symbols-outlined text-[14px]">arrow_upward</span>
-                        2 new
-                    </span>
+                    @if($isConnected)
+                        <span
+                            class="flex items-center gap-1 rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400">
+                            <span class="material-symbols-outlined text-[14px]">check_circle</span>
+                            Active
+                        </span>
+                    @endif
                 </div>
                 <div class="mt-4">
                     <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Connected Numbers</p>
-                    <p class="text-3xl font-bold text-slate-900 dark:text-white">12</p>
+                    <p class="text-3xl font-bold text-slate-900 dark:text-white">{{ $isConnected ? 1 : 0 }}</p>
                 </div>
             </div>
             <!-- Messages Sent -->
@@ -49,15 +51,10 @@
                         class="flex h-12 w-12 items-center justify-center rounded-lg bg-blue-50 text-primary dark:bg-blue-900/20">
                         <span class="material-symbols-outlined">send</span>
                     </div>
-                    <span
-                        class="flex items-center gap-1 rounded-full bg-blue-50 px-2 py-1 text-xs font-medium text-primary dark:bg-blue-900/30 dark:text-blue-300">
-                        <span class="material-symbols-outlined text-[14px]">arrow_upward</span>
-                        15%
-                    </span>
                 </div>
                 <div class="mt-4">
                     <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Sent Today</p>
-                    <p class="text-3xl font-bold text-slate-900 dark:text-white">1,402</p>
+                    <p class="text-3xl font-bold text-slate-900 dark:text-white">{{ $sentToday }}</p>
                 </div>
             </div>
             <!-- Failed Messages -->
@@ -67,28 +64,23 @@
                         class="flex h-12 w-12 items-center justify-center rounded-lg bg-red-50 text-red-600 dark:bg-red-900/20">
                         <span class="material-symbols-outlined">error</span>
                     </div>
-                    <span
-                        class="flex items-center gap-1 rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700 dark:bg-green-900/30 dark:text-green-400">
-                        <span class="material-symbols-outlined text-[14px]">arrow_downward</span>
-                        5%
-                    </span>
                 </div>
                 <div class="mt-4">
-                    <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Failed Messages</p>
-                    <p class="text-3xl font-bold text-slate-900 dark:text-white">23</p>
+                    <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Failed Today</p>
+                    <p class="text-3xl font-bold text-slate-900 dark:text-white">{{ $failedToday }}</p>
                 </div>
             </div>
-            <!-- Pending Queue -->
+            <!-- FAQ Questions -->
             <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <div class="flex items-center justify-between">
                     <div
                         class="flex h-12 w-12 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-900/20">
-                        <span class="material-symbols-outlined">pending_actions</span>
+                        <span class="material-symbols-outlined">quiz</span>
                     </div>
                 </div>
                 <div class="mt-4">
-                    <p class="text-sm font-medium text-slate-500 dark:text-slate-400">In Queue</p>
-                    <p class="text-3xl font-bold text-slate-900 dark:text-white">56</p>
+                    <p class="text-sm font-medium text-slate-500 dark:text-slate-400">FAQ Questions Set</p>
+                    <p class="text-3xl font-bold text-slate-900 dark:text-white">{{ $faqQuestionCount }}</p>
                 </div>
             </div>
         </div>
@@ -102,78 +94,43 @@
                         all</a>
                 </div>
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
-                        <thead class="bg-slate-50 text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
-                            <tr>
-                                <th class="px-6 py-3 font-medium" scope="col">Recipient</th>
-                                <th class="px-6 py-3 font-medium" scope="col">Message Snippet</th>
-                                <th class="px-6 py-3 font-medium" scope="col">Time</th>
-                                <th class="px-6 py-3 font-medium" scope="col">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
-                            <tr class="group hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                                <td class="whitespace-nowrap px-6 py-4 font-medium text-slate-900 dark:text-white">
-                                    +1 (555) 012-3456</td>
-                                <td class="px-6 py-4 text-slate-500 dark:text-slate-400 max-w-xs truncate">Your
-                                    appointment is confirmed for tomorrow...</td>
-                                <td class="whitespace-nowrap px-6 py-4 text-slate-500 dark:text-slate-400">2
-                                    mins ago</td>
-                                <td class="whitespace-nowrap px-6 py-4">
-                                    <span
-                                        class="inline-flex items-center rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20 dark:bg-green-900/30 dark:text-green-400 dark:ring-green-500/30">Sent</span>
-                                </td>
-                            </tr>
-                            <tr class="group hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                                <td class="whitespace-nowrap px-6 py-4 font-medium text-slate-900 dark:text-white">
-                                    +1 (555) 999-8888</td>
-                                <td class="px-6 py-4 text-slate-500 dark:text-slate-400 max-w-xs truncate">
-                                    Alert: New login detected from Chrome...</td>
-                                <td class="whitespace-nowrap px-6 py-4 text-slate-500 dark:text-slate-400">5
-                                    mins ago</td>
-                                <td class="whitespace-nowrap px-6 py-4">
-                                    <span
-                                        class="inline-flex items-center rounded-full bg-red-50 px-2 py-1 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-600/20 dark:bg-red-900/30 dark:text-red-400 dark:ring-red-500/30">Failed</span>
-                                </td>
-                            </tr>
-                            <tr class="group hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                                <td class="whitespace-nowrap px-6 py-4 font-medium text-slate-900 dark:text-white">
-                                    +44 7700 900077</td>
-                                <td class="px-6 py-4 text-slate-500 dark:text-slate-400 max-w-xs truncate">
-                                    Thank you for your recent purchase! He...</td>
-                                <td class="whitespace-nowrap px-6 py-4 text-slate-500 dark:text-slate-400">12
-                                    mins ago</td>
-                                <td class="whitespace-nowrap px-6 py-4">
-                                    <span
-                                        class="inline-flex items-center rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20 dark:bg-green-900/30 dark:text-green-400 dark:ring-green-500/30">Sent</span>
-                                </td>
-                            </tr>
-                            <tr class="group hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                                <td class="whitespace-nowrap px-6 py-4 font-medium text-slate-900 dark:text-white">
-                                    +1 (202) 555-0143</td>
-                                <td class="px-6 py-4 text-slate-500 dark:text-slate-400 max-w-xs truncate">
-                                    Reminder: Invoice #4023 is due in 3 days.</td>
-                                <td class="whitespace-nowrap px-6 py-4 text-slate-500 dark:text-slate-400">25
-                                    mins ago</td>
-                                <td class="whitespace-nowrap px-6 py-4">
-                                    <span
-                                        class="inline-flex items-center rounded-full bg-amber-50 px-2 py-1 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-900/30 dark:text-amber-400 dark:ring-amber-500/30">Pending</span>
-                                </td>
-                            </tr>
-                            <tr class="group hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                                <td class="whitespace-nowrap px-6 py-4 font-medium text-slate-900 dark:text-white">
-                                    +61 491 570 156</td>
-                                <td class="px-6 py-4 text-slate-500 dark:text-slate-400 max-w-xs truncate">
-                                    Welcome to the community! Reply STOP to...</td>
-                                <td class="whitespace-nowrap px-6 py-4 text-slate-500 dark:text-slate-400">1
-                                    hour ago</td>
-                                <td class="whitespace-nowrap px-6 py-4">
-                                    <span
-                                        class="inline-flex items-center rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20 dark:bg-green-900/30 dark:text-green-400 dark:ring-green-500/30">Sent</span>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    @if($recentActivity->isEmpty())
+                        <p class="px-6 py-8 text-sm text-slate-500 dark:text-slate-400">
+                            Ekhono kono message pathano hoyni. `/api/v1/messages/send`
+                            diye tomar nijer API key use kore pathale, seita ekhane
+                            dekhabe.
+                        </p>
+                    @else
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
+                                <tr>
+                                    <th class="px-6 py-3 font-medium" scope="col">Recipient</th>
+                                    <th class="px-6 py-3 font-medium" scope="col">Message Snippet</th>
+                                    <th class="px-6 py-3 font-medium" scope="col">Time</th>
+                                    <th class="px-6 py-3 font-medium" scope="col">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                                @foreach($recentActivity as $log)
+                                    <tr class="group hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                                        <td class="whitespace-nowrap px-6 py-4 font-medium text-slate-900 dark:text-white">
+                                            {{ $log->number }}</td>
+                                        <td class="px-6 py-4 text-slate-500 dark:text-slate-400 max-w-xs truncate">{{ Str::limit($log->message, 60) }}</td>
+                                        <td class="whitespace-nowrap px-6 py-4 text-slate-500 dark:text-slate-400">{{ $log->created_at->diffForHumans() }}</td>
+                                        <td class="whitespace-nowrap px-6 py-4">
+                                            @if($log->status === 'sent')
+                                                <span
+                                                    class="inline-flex items-center rounded-full bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20 dark:bg-green-900/30 dark:text-green-400 dark:ring-green-500/30">Sent</span>
+                                            @else
+                                                <span
+                                                    class="inline-flex items-center rounded-full bg-red-50 px-2 py-1 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-600/20 dark:bg-red-900/30 dark:text-red-400 dark:ring-red-500/30">Failed</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    @endif
                 </div>
             </div>
             <!-- Platform Status -->

@@ -91,4 +91,9 @@ class WhstappSubscriber extends Model
     {
         return $this->hasMany(WhatsappQuery::class, 'whstapp_subscriber_id');
     }
+
+    public function messageLogs()
+    {
+        return $this->hasMany(MessageLog::class, 'whstapp_subscriber_id');
+    }
 }

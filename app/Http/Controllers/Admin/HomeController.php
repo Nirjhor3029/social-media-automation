@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Models\MessageLog;
 use App\Models\WhstappSubscriber;
 use Illuminate\Support\Facades\Auth;
 
@@ -41,6 +42,25 @@ class HomeController
         }
 
         $whatsappSubscriber = $subscriber;
-        return view('home', compact('whatsappSubscriber'));
+
+        $isConnected = $subscriber && in_array($subscriber->status, ['connected', 'authenticated', 'ready']);
+
+        $logsQuery = $subscriber
+            ? MessageLog::where('whstapp_subscriber_id', $subscriber->id)
+            : MessageLog::whereRaw('1 = 0');
+
+        $sentToday = (clone $logsQuery)->where('status', 'sent')->whereDate('created_at', today())->count();
+        $failedToday = (clone $logsQuery)->where('status', 'failed')->whereDate('created_at', today())->count();
+        $faqQuestionCount = $subscriber ? $subscriber->whatsapp_queries()->count() : 0;
+        $recentActivity = (clone $logsQuery)->latest()->take(5)->get();
+
+        return view('home', compact(
+            'whatsappSubscriber',
+            'isConnected',
+            'sentToday',
+            'failedToday',
+            'faqQuestionCount',
+            'recentActivity'
+        ));
     }
 }
