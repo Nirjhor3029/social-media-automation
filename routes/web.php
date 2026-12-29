@@ -15,6 +15,11 @@ Route::get('/home', function () {
 
 Auth::routes(['register' => false]);
 
+Route::get('register', 'Auth\RegisterController@showRegistrationForm')->name('register');
+Route::post('register/send-otp', 'Auth\RegisterController@sendOtp')->name('register.send-otp');
+Route::get('register/verify', 'Auth\RegisterController@showVerifyForm')->name('register.verify.form');
+Route::post('register/verify', 'Auth\RegisterController@verifyOtp')->name('register.verify');
+
 Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'middleware' => ['auth']], function () {
     Route::get('/', 'HomeController@index')->name('home');
     Route::get('dev-guide', 'DevGuideController@index')->name('dev-guide');

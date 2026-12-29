@@ -25,6 +25,7 @@ class User extends Authenticatable
 
     protected $dates = [
         'email_verified_at',
+        'phone_verified_at',
         'created_at',
         'updated_at',
         'deleted_at',
@@ -37,6 +38,7 @@ class User extends Authenticatable
         'password',
         'remember_token',
         'phone',
+        'phone_verified_at',
         'user_name',
         'created_at',
         'updated_at',

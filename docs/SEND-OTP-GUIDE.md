@@ -5,6 +5,13 @@ theke OTP/message pathanor jonno** complete API reference.
 
 ## Overview
 
+Tumi tomar nijer app theke `wa.bazardev.com`-er gateway API call korbe,
+nijer subscriber key diye — gateway bujhe nei kon number theke pathate
+hobe, ar nirapode asol WhatsApp-e message pathiye dey.
+
+<!--ADMIN-ONLY-->
+**Internal architecture (admin only):**
+
 ```
 Tomar nijer app (backend)
       │
@@ -18,10 +25,11 @@ Tomar nijer app (backend)
 └───────────────────────┘              └──────────────────────┘
 ```
 
-Tumi shudhu ei gateway-ke call korbe (`wa.bazardev.com`) — asol engine
-(`127.0.0.1:3000`) internal, public-e kokhono expose kora na, ar kono app
-sorasori oita call korbe na. Gateway tomar API key diye bujhe nei kon
-number theke pathate hobe, tarপর internal-e asol engine-ke call kore.
+Asol engine (`127.0.0.1:3000`) internal, public-e kokhono expose kora na,
+ar kono app sorasori oita call korbe na. Gateway tomar API key diye bujhe
+nei kon number theke pathate hobe, tarপর internal-e asol engine-ke call
+kore.
+<!--END-ADMIN-ONLY-->
 
 ---
 
@@ -195,14 +203,19 @@ hisebe pathao.
   na. Leak hole sathe sathe Connect page theke **Regenerate** chepo.
 - Ekta number = ekta subscriber/session — same phone diye duto alada
   subscriber banano jay na (unique).
+
+<!--ADMIN-ONLY-->
 - Engine (`127.0.0.1:3000`) kokhono directly call korar try koro na —
   internal-i, outside theke reachable na, ar eta future-e change hote pare
   without notice.
+<!--END-ADMIN-ONLY-->
 
 ---
 
+<!--ADMIN-ONLY-->
 ## Shahajjo lagle
 
 Server admin-ke janao — `pm2 logs whatsapp-automation` diye engine-er log
 dekha jay, ar `storage/logs/laravel.log` (ei repo-r) diye gateway-site
 error dekha jay.
+<!--END-ADMIN-ONLY-->

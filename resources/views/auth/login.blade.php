@@ -141,8 +141,8 @@
             <div class="mt-10 text-center">
                 <p class="text-sm text-slate-500">
                     Don't have an account?
-                    <a href="#" class="font-bold text-indigo-600 hover:text-indigo-700 transition-colors">Contact
-                        Administrator</a>
+                    <a href="{{ route('register') }}" class="font-bold text-indigo-600 hover:text-indigo-700 transition-colors">Register
+                        korun</a>
                 </p>
             </div>
         </div>
